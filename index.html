@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>留学选校决策器 · 香港后段 vs 美国前50靠后 vs 澳洲前三</title>
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --muted: #5a5a72;
+    --line: #e2e2ec;
+    --accent: #2d5a87;
+    --accent-soft: #eef3f8;
+    --warn: #8b5e34;
+    --warn-soft: #fdf6ee;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f7f7fa;
+    color: var(--ink);
+    line-height: 1.6;
+    padding: 24px 16px 80px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  .header { margin-bottom: 28px; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.35; }
+  .header p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .header .scope { font-size: 12px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; display: inline-block; margin-top: 12px; }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .card .hint { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+  .slider-row { margin-bottom: 22px; }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .slider-label .name { font-size: 14px; font-weight: 600; }
+  .slider-label .value { font-size: 12px; color: var(--accent); font-weight: 600; min-width: 60px; text-align: right; }
+  .slider-desc { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+
+  input[type="range"] {
+    -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px;
+    background: var(--line); outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 20px; height: 20px; border-radius: 50%; background: var(--accent);
+    border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.18); cursor: pointer;
+  }
+  .scale-labels { display: flex; justify-content: space-between; font-size: 11px; color: #9a9ab0; margin-top: 4px; }
+
+  .segmented { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .segmented label {
+    flex: 1 1 auto; border: 1.5px solid var(--line); border-radius: 8px;
+    padding: 10px 10px; font-size: 13px; cursor: pointer; text-align: center;
+    transition: all 0.15s; background: #fff; user-select: none;
+  }
+  .segmented label:hover { border-color: #b8b8c8; }
+  .segmented input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .segmented label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+  .btn {
+    display: block; width: 100%; padding: 15px; background: var(--accent); color: #fff;
+    border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer;
+    margin-top: 8px; transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.995); }
+
+  #result { display: none; margin-top: 8px; }
+  #result.visible { display: block; }
+
+  .result-hero { background: var(--ink); color: #fff; border-radius: var(--radius); padding: 26px 22px; margin-bottom: 16px; }
+  .result-hero .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; opacity: 0.6; margin-bottom: 6px; }
+  .result-hero .verdict { font-size: 24px; font-weight: 700; line-height: 1.3; }
+  .result-hero .sub { font-size: 13px; opacity: 0.78; margin-top: 8px; line-height: 1.55; }
+
+  .tier { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 12px; }
+  .tier .tier-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .tier .badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .tier.primary .badge { background: #e8f0e8; color: #2d6a3f; }
+  .tier.alternate .badge { background: var(--accent-soft); color: var(--accent); }
+  .tier.caution .badge { background: var(--warn-soft); color: var(--warn); }
+  .tier .region { font-size: 16px; font-weight: 700; }
+  .tier .why { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+  .tier .why strong { color: var(--ink); }
+  .tier .flag { font-size: 12px; margin-top: 10px; padding: 8px 12px; border-radius: 8px; line-height: 1.55; }
+  .tier.primary .flag { background: #f5f9f5; color: #2d5a3d; }
+  .tier.alternate .flag { background: #f5f7fa; color: #3d4d5a; }
+  .tier.caution .flag { background: var(--warn-soft); color: var(--warn); }
+
+  .notes { font-size: 12px; color: var(--muted); line-height: 1.6; padding: 16px 4px 0; }
+  .notes strong { color: var(--ink); }
+
+  @media (min-width: 600px) {
+    body { padding: 40px 24px 100px; }
+    .header h1 { font-size: 26px; }
+    .card { padding: 28px 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>香港前8 · 美国前50靠后 · 澳洲前3<br>留学选校决策器</h1>
+    <p>回答6个问题，得到一份基于你个人优先级的推荐排序，而不是一套放之四海皆准的“排名答案”。</p>
+    <span class="scope">范围：港八大（含浸会/岭南/教大） · 美综排约40–50 · 澳前三</span>
+  </div>
+
+  <form id="form">
+
+    <div class="card">
+      <h2>1. 毕业后，你最想在哪里起步？</h2>
+      <p class="hint">这一步权重最高。同一所学校在不同就业市场里的“信号价值”可以差出两个梯队。</p>
+      <div class="segmented">
+        <label><input type="radio" name="destination" value="hk" checked><span>留香港</span></label>
+        <label><input type="radio" name="destination" value="us"><span>留美国</span></label>
+        <label><input type="radio" name="destination" value="au"><span>留澳洲</span></label>
+        <label><input type="radio" name="destination" value="cn"><span>回内地</span></label>
+      </div>
+      <p class="slider-desc" style="margin-top:10px; margin-bottom:0;">
+        留港走 IANG，起薪中位数约 2.14 万港币，但粤语与本地实习越来越关键；留美看专排与STEM身份窗口，综排40–50的硬核STEM胜率可能高于排名更高但非STEM的项目；澳洲前三留澳有工签路径；回内地则院校标签在简历初筛中的权重会急剧上升。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>2. 你的预算上限（年度总费用）</h2>
+      <p class="hint">美国前50靠后私立一年总费用仍可能达到6–7万美元以上，公立相对可控但两年制总花费依然显著；香港一年制硕士总花费约25–45万人民币；澳洲前三约35–50万人民币/年，学制通常更长。</p>
+      <div class="segmented">
+        <label><input type="radio" name="budget" value="low"><span>≤30万人民币</span></label>
+        <label><input type="radio" name="budget" value="mid" checked><span>30–50万</span></label>
+        <label><input type="radio" name="budget" value="high"><span>50–70万</span></label>
+        <label><input type="radio" name="budget" value="veryhigh"><span>70万以上 / 不太敏感</span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. 你的专业方向更接近哪一类？</h2>
+      <p class="hint">美国前50靠后的价值高度分化：硬核技术岗看专排，职能岗看综排脸熟度；港校后段的价值则与行业强相关。</p>
+      <div class="segmented">
+        <label><input type="radio" name="field" value="stem" checked><span>理工 / CS / 工程</span></label>
+        <label><input type="radio" name="field" value="business"><span>商科 / 金融 / 会计</span></label>
+        <label><input type="radio" name="field" value="media"><span>传媒 / 教育 / 社科</span></label>
+        <label><input type="radio" name="field" value="other"><span>其他 / 尚未确定</span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. 你对“身份 / 长期居留”的诉求有多强？</h2>
+      <p class="hint">香港 IANG 无条件给两年找工作时间，满七年可申请永居；澳洲有毕业生工签与技术移民通道；美国前50靠后走 STEM OPT → H1B 抽签路径，3年OPT提供3次抽签机会，但中签率仍然有限；回内地则不涉及。</p>
+      <div class="slider-row" style="margin-top:16px;">
+        <div class="slider-label">
+          <span class="name">身份诉求强度</span>
+          <span class="value" id="val-immigration">中等</span>
+        </div>
+        <input type="range" name="immigration" min="0" max="10" value="5" step="1" id="slider-immigration">
+        <div class="scale-labels"><span>只要学历，无所谓</span><span>必须拿到身份</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>5. 如果回国，你对“简历通过率”的在意程度</h2>
+      <p class="hint">澳洲前三在回国简历关上通常对标清北复交级；美国前50靠后卡在“TOP30–50黄金梯队”的末端，但第50名附近存在真实的筛选边界；港校后段除强势专业外，回国市场化就业的院校上限明显更低。</p>
+      <div class="slider-row" style="margin-top:16px;">
+        <div class="slider-label">
+          <span class="name">院校标签敏感度</span>
+          <span class="value" id="val-label">中等</span>
+        </div>
+        <input type="range" name="label" min="0" max="10" value="5" step="1" id="slider-label">
+        <div class="scale-labels"><span>更看重实际能力</span><span>标签必须过硬</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>6. 你对学制长度的偏好</h2>
+      <p class="hint">香港一年制硕士时间成本最低，但求职窗口紧凑；美国前50靠后通常1.5–2年，STEM项目有更长的实习与OPT缓冲；澳洲前三学制也偏长，适合需要时间积累本地经历的人。</p>
+      <div class="segmented">
+        <label><input type="radio" name="duration" value="short" checked><span>越短越好，尽快工作</span></label>
+        <label><input type="radio" name="duration" value="long"><span>愿意读长一点，换缓冲期</span></label>
+        <label><input type="radio" name="duration" value="any"><span>无所谓</span></label>
+      </div>
+    </div>
+
+    <button type="button" class="btn" onclick="calculate()">生成我的推荐排序</button>
+  </form>
+
+  <div id="result">
+    <div class="result-hero">
+      <div class="eyebrow">你的优先组合</div>
+      <div class="verdict" id="verdict-text"></div>
+      <div class="sub" id="verdict-sub"></div>
+    </div>
+
+    <div id="tiers"></div>
+
+    <div class="notes">
+      <strong>关于“美国前50靠后”的精确说明：</strong>这个区间（约US News 40–50）处在国内HR认知的“黄金梯队”末端，但第50名附近有一条真实的筛选边界[reference:7]。NYU、USC、BU这类名气大、校友厚的学校优势稳定；UIUC、普渡、威斯康星麦迪逊等公立强校，工科专排顶尖，但QS可能偏低，在体制内和部分企业初筛中容易被按榜单档位归类[reference:8][reference:9]。换句话说：<strong>技术岗可以靠专排弥补综排的边际劣势，职能岗和体制内筛选则更依赖学校名字的“脸熟度”。</strong> 留美逻辑则完全独立——STEM的3年OPT是这个区间最实在的价值，但H1B中签率有限，不宜把“必须留下”作为唯一预设。港校后段（浸会约211级，岭南/教大约强一本级）只在“留港+对口专业”的窄场景里有不可替代性；澳洲前三在回国简历关上的确定性，是三个方向里最高的[reference:10]。
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const sliderImm = document.getElementById('slider-immigration');
+  const sliderLabel = document.getElementById('slider-label');
+  const valImm = document.getElementById('val-immigration');
+  const valLabel = document.getElementById('val-label');
+
+  function labelFor(v) {
+    if (v <= 2) return '低';
+    if (v <= 4) return '偏低';
+    if (v <= 6) return '中等';
+    if (v <= 8) return '偏高';
+    return '高';
+  }
+  function sync() {
+    valImm.textContent = labelFor(+sliderImm.value);
+    valLabel.textContent = labelFor(+sliderLabel.value);
+  }
+  sliderImm.addEventListener('input', sync);
+  sliderLabel.addEventListener('input', sync);
+  sync();
+
+  function getForm() {
+    const f = document.getElementById('form');
+    const dest = f.querySelector('input[name="destination"]:checked').value;
+    const budget = f.querySelector('input[name="budget"]:checked').value;
+    const field = f.querySelector('input[name="field"]:checked').value;
+    const duration = f.querySelector('input[name="duration"]:checked').value;
+    const imm = +sliderImm.value;
+    const label = +sliderLabel.value;
+    return { dest, budget, field, duration, imm, label };
+  }
+
+  function calculate() {
+    const d = getForm();
+
+    let scores = { hk: 50, us: 50, au: 50 };
+    const reasons = { hk: [], us: [], au: [] };
+    const flags = { hk: [], us: [], au: [] };
+
+    // ---- 就业目的地 ----
+    if (d.dest === 'hk') {
+      scores.hk += 22; reasons.hk.push('你的首选就业地在香港，IANG 路径直接对口');
+      scores.us -= 8; reasons.us.push('美国前50靠后回港就业的院校信号弱于本地港校，且跨市场求职成本高');
+      scores.au -= 6; reasons.au.push('澳洲前三回港就业的院校认知度尚可，但缺乏本地实习网络');
+    } else if (d.dest === 'us') {
+      scores.us += 26; reasons.us.push('美国前50靠后的本地雇主更看重专排与STEM身份窗口，留美路径真实存在');
+      scores.hk -= 14; reasons.hk.push('港校后段直接留美的院校认可度有限，且跨市场求职成本高');
+      scores.au -= 8; reasons.au.push('澳洲学历留美需要额外解释体系差异，雇主认知成本较高');
+    } else if (d.dest === 'au') {
+      scores.au += 24; reasons.au.push('澳洲前三留澳有明确的毕业生工签与技术移民衔接路径');
+      scores.hk -= 16; reasons.hk.push('港校后段留澳并非主流路径，本地雇主认知有限');
+      scores.us -= 12; reasons.us.push('美国前50靠后留澳同样面临院校体系不被本地雇主熟悉的问题');
+    } else { // cn
+      scores.au += 16; reasons.au.push('澳洲前三在回国简历关的通过率在三个方向中最稳，HR认知对标清北复交级');
+      if (d.label >= 5) {
+        scores.hk -= 8;
+        reasons.hk.push('你的院校标签敏感度偏高，港校后段（浸会/岭南/教大）在回国市场化初筛中不占优');
+        flags.hk.push('如果目标是头部金融/互联网/体制内核心岗，港校后段的院校标签可能成为减分项。');
+        scores.us += 4;
+        reasons.us.push('美国前50靠后整体仍在国内HR的“TOP30–50黄金梯队”内，但第50名附近的筛选边界需要警惕');
+        flags.us.push('“第50名魔咒”真实存在：部分企业初筛系统卡前50，且UIUC、普渡等公立强校的QS偏低，可能在体制内筛选中被按榜单档位归类，而不是按专排实力评估。');
+      } else {
+        scores.us += 6;
+        reasons.us.push('美国前50靠后的文凭在回国求职中处于可接受的梯队内，技术岗尤其可以靠专排弥补综排的边际劣势');
+        reasons.hk.push('如果目标行业与港校强项对口（如传媒→浸会、教育→教大），仍有真实认可度');
+      }
+    }
+
+    // ---- 预算 ----
+    if (d.budget === 'low') {
+      scores.hk += 16; reasons.hk.push('你的预算偏紧，香港一年制硕士的总花费在三个方向中最低');
+      scores.us -= 16; reasons.us.push('美国前50靠后的私立两年制总花费通常显著超出这一预算区间');
+      scores.au -= 10; reasons.au.push('澳洲前三的年度费用和学制长度容易造成预算压力');
+      flags.us.push('美国前50靠后中私立大学一年总费用可超过6万美元，两年制会显著拉高总预算。');
+    } else if (d.budget === 'mid') {
+      scores.hk += 6;
+      scores.au += 2;
+      scores.us -= 2;
+    } else if (d.budget === 'high') {
+      scores.us += 10; reasons.us.push('预算可以覆盖美国前50靠后的两年制费用，这是发挥其专排与STEM价值的前提');
+      scores.au += 4;
+    } else {
+      scores.us += 12; scores.au += 6;
+    }
+
+    // ---- 专业方向 ----
+    if (d.field === 'stem') {
+      scores.us += 14; reasons.us.push('理工/CS 是美国前50靠后“专排补偿综排”逻辑最能兑现的领域——普渡工程、UIUC CS 等技术岗认可度可以跨越第50名附近的筛选边界');
+      scores.au += 6; reasons.au.push('新南威尔士的工程与 CS 在澳洲就业市场有明确优势');
+      scores.hk -= 4;
+      flags.hk.push('港校后段的理工科并非其强项，如果目标是硬科技/研发岗，院校和项目资源都不占优。');
+    } else if (d.field === 'business') {
+      scores.au += 10; reasons.au.push('新南/悉大的商科金融在回国和留澳两个方向都有较强的院校背书');
+      scores.us += 2;
+      scores.hk += 2;
+      flags.us.push('美国前50靠后的商科，如果不是NYU、USC、BU这类名气与校友网络较强的学校，回国进入头部金融/咨询的把握不如澳洲前三稳定。');
+    } else if (d.field === 'media') {
+      scores.hk += 14; reasons.hk.push('浸会的传媒、教大的教育在对口行业有真实的行业认可度，这是港校后段最值钱的场景');
+      scores.au += 4;
+      scores.us -= 2;
+      flags.us.push('传媒/教育类岗位回国时更看重实习与作品，美国前50靠后的综排标签帮助有限，成本却显著更高。');
+    } else {
+      scores.au += 4;
+    }
+
+    // ---- 身份诉求 ----
+    if (d.imm >= 7) {
+      scores.hk += 14; reasons.hk.push('你对身份诉求高，IANG 的确定性和七年永居路径是三个方向中最清晰的');
+      scores.au += 12; reasons.au.push('澳洲的工签转永居路径在政策稳定时也可满足较强的身份诉求');
+      scores.us -= 6; reasons.us.push('美国前50靠后的留美路径依赖 H1B 抽签，STEM OPT 提供3次机会但确定性仍不足以支撑“必须拿身份”的目标');
+      flags.us.push('如果身份是硬需求，美国前50靠后的 H1B 路径存在真实的运气成分，不宜作为唯一方案。');
+    } else if (d.imm <= 3) {
+      scores.us += 4; scores.au += 4;
+    }
+
+    // ---- 学制 ----
+    if (d.duration === 'short') {
+      scores.hk += 8; reasons.hk.push('你偏好短学制，香港一年制硕士的时间成本最低');
+      scores.au -= 4; scores.us -= 2;
+    } else if (d.duration === 'long') {
+      scores.us += 8; reasons.us.push('你愿意接受较长学制，美国前50靠后的 STEM OPT 窗口与实习缓冲是实际优势');
+      scores.au += 6; reasons.au.push('澳洲的学制长度允许你积累本地实习，对留澳就业有实质帮助');
+      scores.hk -= 4;
+    }
+
+    for (const k of ['hk','us','au']) scores[k] = Math.max(0, Math.min(100, Math.round(scores[k])));
+
+    render(d, scores, reasons, flags);
+  }
+
+  function render(d, scores, reasons, flags) {
+    const destName = { hk:'留香港', us:'留美国', au:'留澳洲', cn:'回内地' }[d.dest];
+    document.getElementById('verdict-text').textContent = '在“' + destName + '”优先的前提下，你的最优起点是' + topName(scores) + '。';
+    document.getElementById('verdict-sub').textContent = '排序基于你填写的就业地、预算、专业、身份诉求与标签敏感度。下方是首选、备选和需要警惕的方向。';
+
+    const order = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+    const names = { hk:'香港前8（重点后段）', us:'美国前50靠后', au:'澳洲前三' };
+
+    const tierDefs = [
+      { key: order[0][0], cls:'primary', badge:'首选' },
+      { key: order[1][0], cls:'alternate', badge:'备选' },
+      { key: order[2][0], cls:'caution', badge:'相对不优先' }
+    ];
+
+    const container = document.getElementById('tiers');
+    container.innerHTML = '';
+
+    for (const t of tierDefs) {
+      const k = t.key;
+      const div = document.createElement('div');
+      div.className = 'tier ' + t.cls;
+      const why = reasons[k].length ? reasons[k].join('；') + '。' : '综合你的条件，这一方向的匹配度相对有限。';
+      const flag = flags[k].length ? '<div class="flag">' + flags[k].join(' ') + '</div>' : '';
+      div.innerHTML = '<div class="tier-head"><span class="badge">' + t.badge + '</span><span class="region">' + names[k] + '</span></div>'
+        + '<div class="why">' + why + '</div>' + flag;
+      container.appendChild(div);
+    }
+
+    const resultEl = document.getElementById('result');
+    resultEl.classList.add('visible');
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function topName(scores) {
+    const order = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+    return { hk:'香港前8中的后段院校', us:'美国综排前50靠后的学校', au:'澳洲前三' }[order[0][0]];
+  }
+</script>
+</body>
+</html>
